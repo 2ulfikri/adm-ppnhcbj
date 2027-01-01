@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administrasi Bulanan Santri Putra</title>
+    <!-- Font Inter untuk tipografi yang bersih dan mudah dibaca -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        islamic: {
+                            dark: '#064e3b',
+                            primary: '#047857',
+                            emerald: '#10b981',
+                            soft: '#ecfdf5',
+                            gold: '#eab308',
+                            goldDark: '#ca8a04'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Font Awesome untuk ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- SheetJS (XLSX) untuk impor dan ekspor file .xls/.xlsx -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        /* Kustomisasi scrollbar halus */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Animasi transisi halaman */
+        .fade-in {
+            animation: fadeIn 0.2s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased">
+
+    <!-- Container Utama -->
+    <div class="min-h-screen flex flex-col lg:flex-row">
+
+        <!-- Header Mobile -->
+        <header class="lg:hidden bg-islamic-dark text-white px-4 py-3 flex items-center justify-between shadow-md sticky top-0 z-30">
+            <div class="flex items-center space-x-3">
+                <img src="logo_nurulhuda_diperjelas.png" alt="Logo Pesantren"
+                     onerror="this.onerror=null;this.src='https://placehold.co/40x40/047857/eab308?text=NH';"
+                     class="w-9 h-9 rounded-lg object-contain bg-white p-0.5 shadow-sm">
+                <div>
+                    <h1 class="text-sm font-bold leading-tight">Administrasi Bulanan</h1>
+                    <p class="text-[11px] text-emerald-200">Santri Putra</p>
+                </div>
+            </div>
+            <button id="mobileMenuBtn" class="p-2 rounded-lg bg-emerald-800/70 hover:bg-emerald-700 transition">
+                <i class="fa-solid fa-bars text-lg"></i>
+            </button>
+        </header>
+
+        <!-- Overlay Sidebar Mobile -->
+        <div id="sidebarOverlay" class="fixed inset-0 bg-slate-900/50 z-40 hidden lg:hidden" onclick="toggleSidebar(false)"></div>
+
+        <!-- Sidebar Navigasi -->
+        <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-72 bg-islamic-dark text-white flex flex-col shadow-xl transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
+            <!-- Header Logo & Judul -->
+            <div class="p-5 border-b border-emerald-800/80 flex items-center space-x-3">
+                <div class="w-12 h-12 rounded-xl bg-white p-1 shadow-md shrink-0 flex items-center justify-center border-2 border-islamic-gold">
+                    <img src="logo_nurulhuda_diperjelas.png" alt="Logo Pesantren Nurul Huda"
+                         onerror="this.onerror=null;this.src='https://placehold.co/48x48/047857/eab308?text=NH';"
+                         class="w-full h-full object-contain rounded-lg">
+                </div>
+                <div class="overflow-hidden">
+                    <h1 class="text-sm font-bold leading-snug text-white">Administrasi Bulanan Santri Putra</h1>
+                    <p class="text-xs text-islamic-gold font-medium mt-0.5">Pondok Pesantren</p>
+                </div>
+                <button class="lg:hidden ml-auto text-emerald-200 hover:text-white p-1" onclick="toggleSidebar(false)">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- 8 Menu Navigasi -->
+            <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1">
+                <button data-page="dashboard" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-left">
+                    <i class="fa-solid fa-chart-pie w-5 text-center"></i>
+                    <span>1. Dashboard</span>
+                </button>
+                <button data-page="input" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-left">
+                    <i class="fa-solid fa-money-bill-wave w-5 text-center"></i>
+                    <span>2. Input Pembayaran</span>
+                </button>
+                <button data-page="rekap" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-left">
+                    <i class="fa-solid fa-list-check w-5 text-center"></i>
+                    <span>3. Rekapitulasi Pembayaran</span>
+                </button>
+
+                <div class="pt-3 pb-1 px-3">
+                    <p class="text-[11px] uppercase tracking-wider text-emerald-300/80 font-semibold">Program Bulanan</p>
+                </div>
+                <button data-page="makan" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-left">
+                    <i class="fa-solid fa-utensils w-5 text-center"></i>
+                    <span class="leading-tight">4. Data Makan Kolektif Bulan Ini</span>
+                </button>
+                <button data-page="laundry" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-left">
+                    <i class="fa-solid fa-shirt w-5 text-center"></i>
+                    <span class="leading-tight">5. Data Laundry Bulan Ini</span>
+                </button>
+
+                <div class="pt-3 pb-1 px-3">
+                    <p class="text-[11px] uppercase tracking-wider text-emerald-300/80 font-semibold">Tunggakan & Master</p>
+                </div>
+                <button data-page="tunggakan-makan" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-left">
+                    <i class="fa-solid fa-circle-exclamation w-5 text-center"></i>
+                    <span class="leading-tight">6. Tunggakan Makan Kolektif</span>
+                </button>
+                <button data-page="tunggakan-laundry" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-left">
+                    <i class="fa-solid fa-triangle-exclamation w-5 text-center"></i>
+                    <span class="leading-tight">7. Tunggakan Laundry</span>
+                </button>
+                <button data-page="santri" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-left">
+                    <i class="fa-solid fa-users w-5 text-center"></i>
+                    <span>8. Data Santri</span>
+                </button>
+            </nav>
+
+            <!-- Footer Sidebar -->
+            <div class="p-4 border-t border-emerald-800/80 text-xs text-emerald-200/80">
+                <div class="flex items-center justify-between">
+                    <span>Penyimpanan Lokal</span>
+                    <span class="inline-flex items-center text-emerald-300 font-medium">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 mr-1.5"></span> Aktif
+                    </span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Konten Utama -->
+        <main class="flex-1 min-w-0 flex flex-col">
+            <!-- Topbar Desktop -->
+            <div class="bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sticky top-0 z-20">
+                <div>
+                    <h2 id="pageTitle" class="text-xl font-bold text-islamic-dark">Dashboard</h2>
+                    <p id="pageSubtitle" class="text-xs sm:text-sm text-slate-500">Ringkasan keuangan administrasi bulanan santri putra.</p>
+                </div>
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <div class="flex items-center bg-islamic-soft border border-emerald-200 rounded-xl px-3 py-1.5">
+                        <i class="fa-regular fa-calendar text-islamic-primary mr-2 text-sm"></i>
+                        <label for="globalMonthSelect" class="sr-only">Pilih Bulan</label>
+                        <select id="globalMonthSelect" class="bg-transparent text-sm font-semibold text-islamic-dark focus:outline-none cursor-pointer">
+                            <!-- Diisi via JavaScript -->
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Area Halaman Dinamis -->
+            <div class="p-4 sm:p-6 lg:p-8 flex-1">
+                <!-- 1. DASHBOARD -->
+                <section id="page-dashboard" class="page-section fade-in space-y-6">
+                    <!-- Kartu Ringkasan Utama -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+                        <!-- Makan Kolektif -->
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition relative overflow-hidden">
+                            <div class="absolute top-0 right-0 w-24 h-24 bg-emerald-50 rounded-bl-full -mr-4 -mt-4"></div>
+                            <div class="relative">
+                                <div class="w-10 h-10 rounded-xl bg-emerald-100 text-islamic-primary flex items-center justify-center mb-3">
+                                    <i class="fa-solid fa-utensils text-lg"></i>
+                                </div>
+                                <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Makan Kolektif</p>
+                                <h3 id="dashMakanTotal" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">Rp0</h3>
+                                <p class="text-xs text-slate-600 mt-2 flex items-center">
+                                    <i class="fa-solid fa-user-check text-emerald-500 mr-1.5"></i>
+                                    <span id="dashMakanCount">0</span>&nbsp;santri mengikuti
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Laundry -->
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition relative overflow-hidden">
+                            <div class="absolute top-0 right-0 w-24 h-24 bg-teal-50 rounded-bl-full -mr-4 -mt-4"></div>
+                            <div class="relative">
+                                <div class="w-10 h-10 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center mb-3">
+                                    <i class="fa-solid fa-shirt text-lg"></i>
+                                </div>
+                                <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Laundry</p>
+                                <h3 id="dashLaundryTotal" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">Rp0</h3>
+                                <p class="text-xs text-slate-600 mt-2 flex items-center">
+                                    <i class="fa-solid fa-user-check text-teal-500 mr-1.5"></i>
+                                    <span id="dashLaundryCount">0</span>&nbsp;santri mengikuti
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Pembayaran Lainnya -->
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition relative overflow-hidden">
+                            <div class="absolute top-0 right-0 w-24 h-24 bg-amber-50 rounded-bl-full -mr-4 -mt-4"></div>
+                            <div class="relative">
+                                <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center mb-3">
+                                    <i class="fa-solid fa-file-invoice-dollar text-lg"></i>
+                                </div>
+                                <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Pembayaran Lainnya</p>
+                                <h3 id="dashLainTotal" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">Rp0</h3>
+                                <p class="text-xs text-slate-600 mt-2 flex items-center">
+                                    <i class="fa-solid fa-receipt text-amber-500 mr-1.5"></i>
+                                    <span id="dashLainCount">0</span>&nbsp;transaksi tercatat
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Total Keseluruhan -->
+                        <div class="bg-islamic-dark text-white rounded-2xl p-5 shadow-md relative overflow-hidden">
+                            <div class="absolute top-0 right-0 w-28 h-28 bg-emerald-700/40 rounded-bl-full -mr-6 -mt-6"></div>
+                            <div class="relative">
+                                <div class="w-10 h-10 rounded-xl bg-islamic-gold/20 text-islamic-gold flex items-center justify-center mb-3 border border-islamic-gold/40">
+                                    <i class="fa-solid fa-wallet text-lg"></i>
+                                </div>
+                                <p class="text-xs font-semibold uppercase tracking-wide text-emerald-200">Total Kas Masuk</p>
+                                <h3 id="dashGrandTotal" class="text-xl sm:text-2xl font-bold text-white mt-1">Rp0</h3>
+                                <p class="text-xs text-emerald-200 mt-2">
+                                    Bulan <span id="dashSelectedMonthLabel" class="font-semibold text-islamic-gold">-</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Rincian Pembayaran Lainnya & Transaksi Terbaru -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Rekap Pembayaran Lainnya -->
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                            <h3 class="text-base font-bold text-slate-800 mb-3 flex items-center">
+                                <i class="fa-solid fa-tags text-islamic-gold mr-2"></i>
+                                Rincian Pembayaran Lainnya
+                            </h3>
+                            <div id="dashLainBreakdown" class="space-y-2.5 text-sm">
+                                <!-- Diisi via JS -->
+                            </div>
+                        </div>
+
+                        <!-- Transaksi Terbaru -->
+                        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                            <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                                <h3 class="text-base font-bold text-slate-800 flex items-center">
+                                    <i class="fa-solid fa-clock-rotate-left text-islamic-primary mr-2"></i>
+                                    Transaksi Terbaru Bulan Ini
+                                </h3>
+                                <button onclick="navigateTo('rekap')" class="text-xs font-semibold text-islamic-primary hover:text-islamic-dark transition">
+                                    Lihat Semua <i class="fa-solid fa-arrow-right ml-1"></i>
+                                </button>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-sm text-left">
+                                    <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+                                        <tr>
+                                            <th class="px-5 py-3">Nama Santri</th>
+                                            <th class="px-4 py-3">Pembayaran</th>
+                                            <th class="px-4 py-3">Nominal</th>
+                                            <th class="px-4 py-3">Tanggal</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="dashRecentTable" class="divide-y divide-slate-100">
+                                        <!-- Diisi via JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. INPUT PEMBAYARAN -->
+                <section id="page-input" class="page-section hidden fade-in">
+                    <div class="max-w-3xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="bg-islamic-soft border-b border-emerald-100 px-6 py-4">
+                            <h3 class="text-base font-bold text-islamic-dark">Formulir Pencatatan Pembayaran</h3>
+                            <p class="text-xs text-slate-600 mt-0.5">Ketik minimal 1 huruf pada nama santri untuk memilih dari Data Santri rujukan.</p>
+                        </div>
+
+                        <form id="paymentForm" class="p-6 space-y-5">
+                            <!-- Nama Santri dengan Autocomplete -->
+                            <div class="relative">
+                                <label for="inputNama" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                    Nama Santri <span class="text-red-500">*</span>
+                                </label>
+                                <div class="relative">
+                                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                                    <input type="text" id="inputNama" autocomplete="off" required
+                                           placeholder="Ketik nama santri (minimal 1 huruf)..."
+                                           class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-islamic-emerald focus:border-islamic-emerald outline-none text-sm transition">
+                                </div>
+                                <!-- Dropdown Saran Autocomplete -->
+                                <ul id="autocompleteList" class="absolute z-30 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-60 overflow-y-auto hidden">
+                                    <!-- Diisi via JS -->
+                                </ul>
+                            </div>
+
+                            <!-- Pilihan Disambiguasi (muncul jika ada nama sama) -->
+                            <div id="duplicateAlertBox" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-4">
+                                <p class="text-xs font-semibold text-amber-800 mb-2">
+                                    <i class="fa-solid fa-circle-info mr-1"></i>
+                                    Ditemukan lebih dari satu santri dengan nama yang sama. Silakan pilih kelas dan kobong yang sesuai:
+                                </p>
+                                <select id="duplicateSelect" class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-400">
+                                </select>
+                            </div>
+
+                            <!-- Kelas & Kobong -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="inputKelas" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                        Kelas <span class="text-red-500">*</span>
+                                    </label>
+                                    <input type="text" id="inputKelas" required placeholder="Otomatis terisi"
+                                           class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-islamic-emerald focus:border-islamic-emerald outline-none text-sm transition">
+                                </div>
+                                <div>
+                                    <label for="inputKobong" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                        Kobong <span class="text-red-500">*</span>
+                                    </label>
+                                    <input type="text" id="inputKobong" required placeholder="Otomatis terisi"
+                                           class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-islamic-emerald focus:border-islamic-emerald outline-none text-sm transition">
+                                </div>
+                            </div>
+
+                            <!-- Tanggal & Waktu -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="inputTanggal" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                        Tanggal <span class="text-red-500">*</span>
+                                    </label>
+                                    <input type="date" id="inputTanggal" required
+                                           class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-islamic-emerald focus:border-islamic-emerald outline-none text-sm transition">
+                                    <p class="text-xs text-islamic-primary mt-1 font-medium">
+                                        Tampilan: <span id="previewTanggalIndo">-</span>
+                                    </p>
+                                </div>
+                                <div>
+                                    <label for="inputWaktu" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                        Waktu (Jam:Menit) <span class="text-red-500">*</span>
+                                    </label>
+                                    <input type="time" id="inputWaktu" required
+                                           class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-islamic-emerald focus:border-islamic-emerald outline-none text-sm transition">
+                                </div>
+                            </div>
+
+                            <!-- Kategori Pembayaran & Nominal -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="inputPembayaran" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                        Pembayaran <span class="text-red-500">*</span>
+                                    </label>
+                                    <select id="inputPembayaran" required
+                                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-islamic-emerald focus:border-islamic-emerald outline-none text-sm transition">
+                                        <option value="Makan Kolektif">Makan Kolektif</option>
+                                        <option value="Laundry">Laundry</option>
+                                        <option value="Pembayaran Lainnya">Pembayaran Lainnya</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="inputNominal" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                        Nominal (Rp) <span class="text-red-500">*</span>
+                                    </label>
+                                    <input type="number" id="inputNominal" min="1" required placeholder="Contoh: 350000"
+                                           class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-islamic-emerald focus:border-islamic-emerald outline-none text-sm transition">
+                                </div>
+                            </div>
+
+                            <!-- Input Manual jika Pembayaran Lainnya -->
+                            <div id="pembayaranLainWrapper" class="hidden">
+                                <label for="inputPembayaranLain" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                    Nama Pembayaran Lainnya <span class="text-red-500">*</span>
+                                </label>
+                                <input type="text" id="inputPembayaranLain" placeholder="Contoh: Iuran Kegiatan Maulid, Kitab Kuning, dll."
+                                       class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-islamic-emerald focus:border-islamic-emerald outline-none text-sm transition">
+                            </div>
+
+                            <!-- Metode & Keterangan -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="inputMetode" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                        Metode Pembayaran <span class="text-red-500">*</span>
+                                    </label>
+                                    <select id="inputMetode" required
+                                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-islamic-emerald focus:border-islamic-emerald outline-none text-sm transition">
+                                        <option value="Tunai">Tunai</option>
+                                        <option value="Transfer">Transfer</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="inputKeterangan" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                        Keterangan <span class="text-slate-400 font-normal">(Opsional)</span>
+                                    </label>
+                                    <input type="text" id="inputKeterangan" placeholder="Catatan tambahan jika ada..."
+                                           class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-islamic-emerald focus:border-islamic-emerald outline-none text-sm transition">
+                                </div>
+                            </div>
+
+                            <!-- Tombol Aksi -->
+                            <div class="pt-3 flex flex-col sm:flex-row gap-3">
+                                <button type="submit" class="flex-1 bg-islamic-primary hover:bg-islamic-dark text-white font-semibold py-3 px-6 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-floppy-disk"></i>
+                                    Simpan Pembayaran
+                                </button>
+                                <button type="button" onclick="resetPaymentForm()" class="px-6 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 transition">
+                                    Reset
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- 3. REKAPITULASI PEMBAYARAN -->
+                <section id="page-rekap" class="page-section hidden fade-in space-y-4">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
+                        <div class="relative flex-1 max-w-md">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input type="text" id="searchRekap" placeholder="Cari nama santri, kelas, atau pembayaran..."
+                                   class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-islamic-emerald outline-none">
+                        </div>
+                        <div class="flex items-center gap-2 text-sm text-slate-600">
+                            <span class="font-medium">Total Tampil:</span>
+                            <span id="rekapCountBadge" class="px-2.5 py-1 rounded-lg bg-islamic-soft text-islamic-dark font-bold">0 data</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-islamic-dark text-white text-xs uppercase">
+                                    <tr>
+                                        <th class="px-4 py-3.5">Nama Santri</th>
+                                        <th class="px-4 py-3.5">Kelas</th>
+                                        <th class="px-4 py-3.5">Kobong</th>
+                                        <th class="px-4 py-3.5">Pembayaran</th>
+                                        <th class="px-4 py-3.5">Nominal</th>
+                                        <th class="px-4 py-3.5">Tanggal</th>
+                                        <th class="px-4 py-3.5">Waktu</th>
+                                        <th class="px-4 py-3.5">Metode</th>
+                                        <th class="px-4 py-3.5">Keterangan</th>
+                                        <th class="px-4 py-3.5 text-center">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="rekapTableBody" class="divide-y divide-slate-100">
+                                    <!-- Diisi via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. DATA MAKAN KOLEKTIF BULAN INI -->
+                <section id="page-makan" class="page-section hidden fade-in space-y-4">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-800">Tarif Standar Makan Kolektif per Bulan</h3>
+                            <p class="text-xs text-slate-500">Digunakan untuk menghitung status pembayaran secara otomatis (Belum Bayar / Menyicil / Lunas).</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="tarifMakanInput" class="w-40 px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-islamic-emerald outline-none">
+                            <button onclick="updateTarif('makan')" class="px-4 py-2 rounded-xl bg-islamic-primary hover:bg-islamic-dark text-white text-sm font-semibold transition">
+                                Simpan Tarif
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-islamic-dark text-white text-xs uppercase">
+                                    <tr>
+                                        <th class="px-5 py-3.5">Nama</th>
+                                        <th class="px-4 py-3.5">Kelas</th>
+                                        <th class="px-4 py-3.5">Kobong</th>
+                                        <th class="px-4 py-3.5">Terbayar</th>
+                                        <th class="px-4 py-3.5">Pembayaran (Status)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="makanTableBody" class="divide-y divide-slate-100">
+                                    <!-- Diisi via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. DATA LAUNDRY BULAN INI -->
+                <section id="page-laundry" class="page-section hidden fade-in space-y-4">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-800">Tarif Standar Laundry per Bulan</h3>
+                            <p class="text-xs text-slate-500">Digunakan untuk menghitung status pembayaran secara otomatis (Belum Bayar / Menyicil / Lunas).</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="tarifLaundryInput" class="w-40 px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-islamic-emerald outline-none">
+                            <button onclick="updateTarif('laundry')" class="px-4 py-2 rounded-xl bg-islamic-primary hover:bg-islamic-dark text-white text-sm font-semibold transition">
+                                Simpan Tarif
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-islamic-dark text-white text-xs uppercase">
+                                    <tr>
+                                        <th class="px-5 py-3.5">Nama</th>
+                                        <th class="px-4 py-3.5">Kelas</th>
+                                        <th class="px-4 py-3.5">Kobong</th>
+                                        <th class="px-4 py-3.5">Terbayar</th>
+                                        <th class="px-4 py-3.5">Pembayaran (Status)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="laundryTableBody" class="divide-y divide-slate-100">
+                                    <!-- Diisi via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 6. TUNGGAKAN MAKAN KOLEKTIF BULAN SEBELUMNYA -->
+                <section id="page-tunggakan-makan" class="page-section hidden fade-in space-y-4">
+                    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm text-amber-900 flex items-start gap-3">
+                        <i class="fa-solid fa-circle-info text-amber-600 mt-0.5"></i>
+                        <p>Daftar berikut menampilkan santri yang memiliki tunggakan <strong>Makan Kolektif</strong> pada bulan-bulan sebelum <span class="font-bold current-month-text">-</span>.</p>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-islamic-dark text-white text-xs uppercase">
+                                    <tr>
+                                        <th class="px-5 py-3.5">Nama</th>
+                                        <th class="px-4 py-3.5">Kelas</th>
+                                        <th class="px-4 py-3.5">Kobong</th>
+                                        <th class="px-4 py-3.5">Total Tunggakan</th>
+                                        <th class="px-4 py-3.5">Jenis Tunggakan</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tunggakanMakanBody" class="divide-y divide-slate-100">
+                                    <!-- Diisi via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 7. TUNGGAKAN LAUNDRY BULAN SEBELUMNYA -->
+                <section id="page-tunggakan-laundry" class="page-section hidden fade-in space-y-4">
+                    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm text-amber-900 flex items-start gap-3">
+                        <i class="fa-solid fa-circle-info text-amber-600 mt-0.5"></i>
+                        <p>Daftar berikut menampilkan santri yang memiliki tunggakan <strong>Laundry</strong> pada bulan-bulan sebelum <span class="font-bold current-month-text">-</span>.</p>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-islamic-dark text-white text-xs uppercase">
+                                    <tr>
+                                        <th class="px-5 py-3.5">Nama</th>
+                                        <th class="px-4 py-3.5">Kelas</th>
+                                        <th class="px-4 py-3.5">Kobong</th>
+                                        <th class="px-4 py-3.5">Total Tunggakan</th>
+                                        <th class="px-4 py-3.5">Jenis Tunggakan</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tunggakanLaundryBody" class="divide-y divide-slate-100">
+                                    <!-- Diisi via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 8. DATA SANTRI -->
+                <section id="page-santri" class="page-section hidden fade-in space-y-6">
+                    <!-- Form Tambah Manual & Impor Excel -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                        <!-- Tambah Manual -->
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                            <h3 class="text-base font-bold text-islamic-dark mb-4 flex items-center">
+                                <i class="fa-solid fa-user-plus mr-2 text-islamic-primary"></i>
+                                Tambah Data Santri Manual
+                            </h3>
+                            <form id="santriForm" class="space-y-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Santri</label>
+                                    <input type="text" id="santriNama" required placeholder="Contoh: Ahmad Fauzan"
+                                           class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-islamic-emerald outline-none">
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Kelas</label>
+                                        <input type="text" id="santriKelas" required placeholder="Contoh: 1 Tsanawiyah"
+                                               class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-islamic-emerald outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Kobong</label>
+                                        <input type="text" id="santriKobong" required placeholder="Contoh: Al-Ghazali"
+                                               class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-islamic-emerald outline-none">
+                                    </div>
+                                </div>
+                                <button type="submit" class="w-full mt-1 bg-islamic-primary hover:bg-islamic-dark text-white font-semibold py-2.5 rounded-xl text-sm transition">
+                                    <i class="fa-solid fa-plus mr-1.5"></i> Simpan Data Santri
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Unggah Excel (.xls / .xlsx) -->
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between">
+                            <div>
+                                <h3 class="text-base font-bold text-islamic-dark mb-2 flex items-center">
+                                    <i class="fa-solid fa-file-excel mr-2 text-emerald-600"></i>
+                                    Impor Data dari Excel (.xls / .xlsx)
+                                </h3>
+                                <p class="text-xs text-slate-600 mb-4 leading-relaxed">
+                                    Unggah file Excel dengan kolom: <strong>Nama Santri</strong>, <strong>Kelas</strong>, dan <strong>Kobong</strong> untuk menambahkan banyak data sekaligus secara otomatis.
+                                </p>
+                                <label class="block w-full border-2 border-dashed border-emerald-300 bg-islamic-soft/60 hover:bg-islamic-soft rounded-xl p-5 text-center cursor-pointer transition">
+                                    <i class="fa-solid fa-cloud-arrow-up text-2xl text-islamic-primary mb-2"></i>
+                                    <span class="block text-sm font-semibold text-islamic-dark">Pilih File .xls / .xlsx</span>
+                                    <span class="block text-xs text-slate-500 mt-0.5">Klik untuk menelusuri file dari perangkat Anda</span>
+                                    <input type="file" id="excelUploadInput" accept=".xls,.xlsx" class="hidden">
+                                </label>
+                            </div>
+                            <button type="button" onclick="downloadExcelTemplate()" class="mt-4 w-full py-2.5 px-4 rounded-xl border border-islamic-primary text-islamic-primary hover:bg-islamic-soft font-semibold text-sm transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-download"></i>
+                                Unduh Template Excel (.xlsx)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tabel Data Santri -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="relative flex-1 max-w-sm">
+                                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                                <input type="text" id="searchSantri" placeholder="Cari nama, kelas, atau kobong..."
+                                       class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-islamic-emerald outline-none">
+                            </div>
+                            <span id="santriCountBadge" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-islamic-soft text-islamic-dark">0 santri</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-islamic-dark text-white text-xs uppercase">
+                                    <tr>
+                                        <th class="px-5 py-3.5 w-12">No</th>
+                                        <th class="px-4 py-3.5">Nama Santri</th>
+                                        <th class="px-4 py-3.5">Kelas</th>
+                                        <th class="px-4 py-3.5">Kobong</th>
+                                        <th class="px-4 py-3.5 text-center w-24">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="santriTableBody" class="divide-y divide-slate-100">
+                                    <!-- Diisi via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Notifikasi Toast (pengganti alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div id="toastInner" class="flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg text-sm font-medium bg-islamic-dark text-white">
+            <i id="toastIcon" class="fa-solid fa-circle-check text-islamic-gold"></i>
+            <span id="toastMessage">Berhasil disimpan</span>
+        </div>
+    </div>
+
+    <!-- Script Logika Aplikasi -->
+    <script>
+        // ============================================================
+        // KONSTANTA & DATA DEFAULT
+        // ============================================================
+        const BULAN_INDO = [
+            'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+        ];
+
+        const AVAILABLE_MONTHS = [
+            { value: '2027-01', label: 'Januari 2027' },
+            { value: '2026-12', label: 'Desember 2026' },
+            { value: '2026-11', label: 'November 2026' },
+            { value: '2026-10', label: 'Oktober 2026' }
+        ];
+
+        const STORAGE_KEY = 'admin_santri_putra_v1';
+
+        const defaultState = {
+            selectedMonth: '2027-01',
+            tarif: {
+                makan: 350000,
+                laundry: 75000
+            },
+            // Contoh data santri (termasuk 2 nama sama untuk menguji fitur disambiguasi)
+            santri: [
+                { id: 1, nama: 'Muhammad Rizqi', kelas: '1 Tsanawiyah', kobong: 'Al-Ghazali' },
+                { id: 2, nama: 'Muhammad Rizqi', kelas: '3 Aliyah', kobong: 'Al-Bukhari' },
+                { id: 3, nama: 'Ahmad Fauzan', kelas: '2 Tsanawiyah', kobong: 'Al-Farabi' },
+                { id: 4, nama: 'Deden Kurniawan', kelas: '1 Aliyah', kobong: 'As-Syafii' },
+                { id: 5, nama: 'Umar Abdul Aziz', kelas: '3 Tsanawiyah', kobong: 'Al-Ghazali' },
+                { id: 6, nama: 'Salman Al-Farisi', kelas: '2 Aliyah', kobong: 'Al-Bukhari' }
+            ],
+            // Contoh transaksi pembayaran
+            payments: [
+                { id: 101, santriId: 1, nama: 'Muhammad Rizqi', kelas: '1 Tsanawiyah', kobong: 'Al-Ghazali', pembayaran: 'Makan Kolektif', nominal: 350000, tanggal: '2027-01-02', waktu: '08:15', metode: 'Tunai', keterangan: 'Lunas Januari' },
+                { id: 102, santriId: 3, nama: 'Ahmad Fauzan', kelas: '2 Tsanawiyah', kobong: 'Al-Farabi', pembayaran: 'Makan Kolektif', nominal: 200000, tanggal: '2027-01-03', waktu: '09:30', metode: 'Transfer', keterangan: 'Cicilan pertama' },
+                { id: 103, santriId: 3, nama: 'Ahmad Fauzan', kelas: '2 Tsanawiyah', kobong: 'Al-Farabi', pembayaran: 'Laundry', nominal: 75000, tanggal: '2027-01-03', waktu: '09:35', metode: 'Transfer', keterangan: '' },
+                { id: 104, santriId: 4, nama: 'Deden Kurniawan', kelas: '1 Aliyah', kobong: 'As-Syafii', pembayaran: 'Iuran Kitab Kuning', nominal: 50000, tanggal: '2027-01-04', waktu: '10:10', metode: 'Tunai', keterangan: 'Kitab Jurumiyah' },
+                // Data bulan sebelumnya (Desember 2026) untuk simulasi tunggakan
+                { id: 105, santriId: 1, nama: 'Muhammad Rizqi', kelas: '1 Tsanawiyah', kobong: 'Al-Ghazali', pembayaran: 'Makan Kolektif', nominal: 350000, tanggal: '2026-12-05', waktu: '08:00', metode: 'Tunai', keterangan: '' },
+                { id: 106, santriId: 1, nama: 'Muhammad Rizqi', kelas: '1 Tsanawiyah', kobong: 'Al-Ghazali', pembayaran: 'Laundry', nominal: 75000, tanggal: '2026-12-05', waktu: '08:05', metode: 'Tunai', keterangan: '' },
+                { id: 107, santriId: 5, nama: 'Umar Abdul Aziz', kelas: '3 Tsanawiyah', kobong: 'Al-Ghazali', pembayaran: 'Makan Kolektif', nominal: 350000, tanggal: '2026-12-10', waktu: '13:20', metode: 'Transfer', keterangan: '' }
+            ]
+        };
+
+        let appState = loadState();
+        let activePage = 'dashboard';
+        let selectedSantriObj = null;
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) {
+                console.error('Gagal membaca localStorage:', e);
+            }
+            return JSON.parse(JSON.stringify(defaultState));
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.error('Gagal menyimpan localStorage:', e);
+            }
+        }
+
+        // ============================================================
+        // HELPER FORMAT
+        // ============================================================
+        function formatRupiah(angka) {
+            return 'Rp' + Number(angka || 0).toLocaleString('id-ID');
+        }
+
+        function formatTanggalIndo(dateStr) {
+            if (!dateStr) return '-';
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            const tahun = parts[0];
+            const bulan = BULAN_INDO[parseInt(parts[1], 10) - 1] || '';
+            const hari = parseInt(parts[2], 10);
+            return `${hari} ${bulan} ${tahun}`;
+        }
+
+        function getMonthLabel(ym) {
+            const found = AVAILABLE_MONTHS.find(m => m.value === ym);
+            if (found) return found.label;
+            const [y, m] = ym.split('-');
+            return `${BULAN_INDO[parseInt(m, 10) - 1]} ${y}`;
+        }
+
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            const inner = document.getElementById('toastInner');
+            const icon = document.getElementById('toastIcon');
+            const text = document.getElementById('toastMessage');
+
+            text.textContent = msg;
+            inner.className = isError
+                ? 'flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg text-sm font-medium bg-red-600 text-white'
+                : 'flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg text-sm font-medium bg-islamic-dark text-white';
+            icon.className = isError
+                ? 'fa-solid fa-circle-xmark text-white'
+                : 'fa-solid fa-circle-check text-islamic-gold';
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // ============================================================
+        // NAVIGASI & UI
+        // ============================================================
+        const PAGE_META = {
+            'dashboard': { title: 'Dashboard', subtitle: 'Ringkasan keuangan administrasi bulanan santri putra.' },
+            'input': { title: 'Input Pembayaran', subtitle: 'Catat transaksi pembayaran baru dengan cepat dan akurat.' },
+            'rekap': { title: 'Rekapitulasi Pembayaran', subtitle: 'Daftar seluruh transaksi pembayaran yang telah diinput.' },
+            'makan': { title: 'Data Makan Kolektif Bulan Ini', subtitle: 'Status pembayaran program makan kolektif santri.' },
+            'laundry': { title: 'Data Laundry Bulan Ini', subtitle: 'Status pembayaran program laundry santri.' },
+            'tunggakan-makan': { title: 'Data Tunggakan Makan Kolektif', subtitle: 'Rekap tunggakan makan kolektif dari bulan sebelumnya.' },
+            'tunggakan-laundry': { title: 'Data Tunggakan Laundry', subtitle: 'Rekap tunggakan laundry dari bulan sebelumnya.' },
+            'santri': { title: 'Data Santri', subtitle: 'Kelola data rujukan santri secara manual maupun impor Excel.' }
+        };
+
+        function toggleSidebar(open) {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            if (open) {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+            }
+        }
+
+        document.getElementById('mobileMenuBtn').addEventListener('click', () => toggleSidebar(true));
+
+        function navigateTo(page) {
+            activePage = page;
+            document.querySelectorAll('.page-section').forEach(sec => sec.classList.add('hidden'));
+            const target = document.getElementById(`page-${page}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.page === page) {
+                    btn.className = 'nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all text-left bg-islamic-primary text-white shadow-sm border-l-4 border-islamic-gold';
+                } else {
+                    btn.className = 'nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-left text-emerald-100 hover:bg-emerald-800/70 hover:text-white';
+                }
+            });
+
+            const meta = PAGE_META[page] || PAGE_META['dashboard'];
+            document.getElementById('pageTitle').textContent = meta.title;
+            document.getElementById('pageSubtitle').textContent = meta.subtitle;
+
+            toggleSidebar(false);
+            renderAll();
+        }
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.addEventListener('click', () => navigateTo(btn.dataset.page));
+        });
+
+        // Dropdown Bulan Global
+        function initMonthSelector() {
+            const select = document.getElementById('globalMonthSelect');
+            select.innerHTML = AVAILABLE_MONTHS.map(m =>
+                `<option value="${m.value}" ${m.value === appState.selectedMonth ? 'selected' : ''}>${m.label}</option>`
+            ).join('');
+            select.addEventListener('change', (e) => {
+                appState.selectedMonth = e.target.value;
+                saveState();
+                renderAll();
+            });
+        }
+
+        // ============================================================
+        // RENDER SEMUA HALAMAN
+        // ============================================================
+        function renderAll() {
+            const monthLabel = getMonthLabel(appState.selectedMonth);
+            document.querySelectorAll('.current-month-text').forEach(el => el.textContent = monthLabel);
+
+            renderDashboard();
+            renderRekap();
+            renderProgramTable('makan');
+            renderProgramTable('laundry');
+            renderTunggakan('makan');
+            renderTunggakan('laundry');
+            renderSantriTable();
+        }
+
+        // 1. RENDER DASHBOARD
+        function renderDashboard() {
+            const ym = appState.selectedMonth;
+            const monthPayments = appState.payments.filter(p => p.tanggal.startsWith(ym));
+
+            const makanPayments = monthPayments.filter(p => p.pembayaran === 'Makan Kolektif');
+            const laundryPayments = monthPayments.filter(p => p.pembayaran === 'Laundry');
+            const lainPayments = monthPayments.filter(p => p.pembayaran !== 'Makan Kolektif' && p.pembayaran !== 'Laundry');
+
+            const sum = arr => arr.reduce((acc, item) => acc + Number(item.nominal || 0), 0);
+            const totalMakan = sum(makanPayments);
+            const totalLaundry = sum(laundryPayments);
+            const totalLain = sum(lainPayments);
+
+            const uniqueMakanSantri = new Set(makanPayments.map(p => `${p.nama}|${p.kelas}`)).size;
+            const uniqueLaundrySantri = new Set(laundryPayments.map(p => `${p.nama}|${p.kelas}`)).size;
+
+            document.getElementById('dashMakanTotal').textContent = formatRupiah(totalMakan);
+            document.getElementById('dashMakanCount').textContent = uniqueMakanSantri;
+
+            document.getElementById('dashLaundryTotal').textContent = formatRupiah(totalLaundry);
+            document.getElementById('dashLaundryCount').textContent = uniqueLaundrySantri;
+
+            document.getElementById('dashLainTotal').textContent = formatRupiah(totalLain);
+            document.getElementById('dashLainCount').textContent = lainPayments.length;
+
+            document.getElementById('dashGrandTotal').textContent = formatRupiah(totalMakan + totalLaundry + totalLain);
+            document.getElementById('dashSelectedMonthLabel').textContent = getMonthLabel(ym);
+
+            // Breakdown pembayaran lainnya
+            const breakdownEl = document.getElementById('dashLainBreakdown');
+            if (lainPayments.length === 0) {
+                breakdownEl.innerHTML = `<p class="text-slate-400 text-xs py-4 text-center">Belum ada pembayaran lainnya di bulan ini.</p>`;
+            } else {
+                const grouped = {};
+                lainPayments.forEach(p => {
+                    grouped[p.pembayaran] = (grouped[p.pembayaran] || 0) + Number(p.nominal);
+                });
+                breakdownEl.innerHTML = Object.entries(grouped).map(([nama, total]) => `
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <span class="font-medium text-slate-700">${nama}</span>
+                        <span class="font-bold text-islamic-dark">${formatRupiah(total)}</span>
+                    </div>
+                `).join('');
+            }
+
+            // Tabel transaksi terbaru
+            const recentEl = document.getElementById('dashRecentTable');
+            const recent = [...monthPayments].reverse().slice(0, 5);
+            if (recent.length === 0) {
+                recentEl.innerHTML = `<tr><td colspan="4" class="px-5 py-6 text-center text-slate-400 text-xs">Belum ada transaksi pada bulan ini.</td></tr>`;
+            } else {
+                recentEl.innerHTML = recent.map(p => `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="px-5 py-3">
+                            <p class="font-semibold text-slate-800">${p.nama}</p>
+                            <p class="text-xs text-slate-500">${p.kelas} • ${p.kobong}</p>
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 text-islamic-primary">${p.pembayaran}</span>
+                        </td>
+                        <td class="px-4 py-3 font-bold text-slate-800">${formatRupiah(p.nominal)}</td>
+                        <td class="px-4 py-3 text-xs text-slate-500">${formatTanggalIndo(p.tanggal)}</td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        // 2. INPUT PEMBAYARAN & AUTOCOMPLETE
+        function resetPaymentForm() {
+            const form = document.getElementById('paymentForm');
+            form.reset();
+            selectedSantriObj = null;
+            document.getElementById('duplicateAlertBox').classList.add('hidden');
+            document.getElementById('pembayaranLainWrapper').classList.add('hidden');
+
+            const now = new Date();
+            const yyyy = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            const hh = String(now.getHours()).padStart(2, '0');
+            const min = String(now.getMinutes()).padStart(2, '0');
+
+            document.getElementById('inputTanggal').value = `${yyyy}-${mm}-${dd}`;
+            document.getElementById('previewTanggalIndo').textContent = formatTanggalIndo(`${yyyy}-${mm}-${dd}`);
+            document.getElementById('inputWaktu').value = `${hh}:${min}`;
+        }
+
+        document.getElementById('inputTanggal').addEventListener('change', (e) => {
+            document.getElementById('previewTanggalIndo').textContent = formatTanggalIndo(e.target.value);
+        });
+
+        document.getElementById('inputPembayaran').addEventListener('change', (e) => {
+            const wrapper = document.getElementById('pembayaranLainWrapper');
+            const inputLain = document.getElementById('inputPembayaranLain');
+            if (e.target.value === 'Pembayaran Lainnya') {
+                wrapper.classList.remove('hidden');
+                inputLain.required = true;
+            } else {
+                wrapper.classList.add('hidden');
+                inputLain.required = false;
+            }
+        });
+
+        // Autocomplete Nama Santri
+        const inputNama = document.getElementById('inputNama');
+        const autocompleteList = document.getElementById('autocompleteList');
+        const duplicateAlertBox = document.getElementById('duplicateAlertBox');
+        const duplicateSelect = document.getElementById('duplicateSelect');
+
+        inputNama.addEventListener('input', () => {
+            const q = inputNama.value.trim().toLowerCase();
+            duplicateAlertBox.classList.add('hidden');
+            if (q.length < 1) {
+                autocompleteList.classList.add('hidden');
+                return;
+            }
+
+            const matches = appState.santri.filter(s => s.nama.toLowerCase().includes(q));
+            if (matches.length === 0) {
+                autocompleteList.innerHTML = `<li class="px-4 py-3 text-xs text-slate-400">Nama santri tidak ditemukan di Data Santri.</li>`;
+                autocompleteList.classList.remove('hidden');
+                return;
+            }
+
+            autocompleteList.innerHTML = matches.map(s => `
+                <li data-id="${s.id}" class="autocomplete-item px-4 py-2.5 hover:bg-islamic-soft cursor-pointer border-b border-slate-100 last:border-0 flex items-center justify-between">
+                    <span class="font-semibold text-sm text-slate-800">${s.nama}</span>
+                    <span class="text-xs text-islamic-primary bg-emerald-50 px-2 py-0.5 rounded-md font-medium">${s.kelas} • ${s.kobong}</span>
+                </li>
+            `).join('');
+            autocompleteList.classList.remove('hidden');
+
+            document.querySelectorAll('.autocomplete-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    const chosen = appState.santri.find(s => s.id === Number(item.dataset.id));
+                    if (!chosen) return;
+                    pilihSantri(chosen);
+                });
+            });
+        });
+
+        function pilihSantri(santri) {
+            inputNama.value = santri.nama;
+            autocompleteList.classList.add('hidden');
+
+            // Cek apakah ada nama yang persis sama
+            const sameNames = appState.santri.filter(s => s.nama.toLowerCase() === santri.nama.toLowerCase());
+            if (sameNames.length > 1) {
+                duplicateAlertBox.classList.remove('hidden');
+                duplicateSelect.innerHTML = sameNames.map(s =>
+                    `<option value="${s.id}" ${s.id === santri.id ? 'selected' : ''}>Kelas ${s.kelas} — Kobong ${s.kobong}</option>`
+                ).join('');
+                duplicateSelect.onchange = () => {
+                    const picked = appState.santri.find(s => s.id === Number(duplicateSelect.value));
+                    if (picked) {
+                        selectedSantriObj = picked;
+                        document.getElementById('inputKelas').value = picked.kelas;
+                        document.getElementById('inputKobong').value = picked.kobong;
+                    }
+                };
+            } else {
+                duplicateAlertBox.classList.add('hidden');
+            }
+
+            selectedSantriObj = santri;
+            document.getElementById('inputKelas').value = santri.kelas;
+            document.getElementById('inputKobong').value = santri.kobong;
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!inputNama.contains(e.target) && !autocompleteList.contains(e.target)) {
+                autocompleteList.classList.add('hidden');
+            }
+        });
+
+        document.getElementById('paymentForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const kategori = document.getElementById('inputPembayaran').value;
+            const namaPembayaran = kategori === 'Pembayaran Lainnya'
+                ? document.getElementById('inputPembayaranLain').value.trim()
+                : kategori;
+
+            const newPayment = {
+                id: Date.now(),
+                santriId: selectedSantriObj ? selectedSantriObj.id : null,
+                nama: inputNama.value.trim(),
+                kelas: document.getElementById('inputKelas').value.trim(),
+                kobong: document.getElementById('inputKobong').value.trim(),
+                pembayaran: namaPembayaran,
+                nominal: Number(document.getElementById('inputNominal').value),
+                tanggal: document.getElementById('inputTanggal').value,
+                waktu: document.getElementById('inputWaktu').value,
+                metode: document.getElementById('inputMetode').value,
+                keterangan: document.getElementById('inputKeterangan').value.trim()
+            };
+
+            appState.payments.push(newPayment);
+            saveState();
+if (typeof CloudSync !== 'undefined') {
+  CloudSync.push({
+    type: 'pembayaran',
+    namaSantri: newPayment.nama || '',
+    kelas: newPayment.kelas || '',
+    kobong: newPayment.kobong || '',
+    tanggal: newPayment.tanggal || '',
+    waktu: newPayment.waktu || '',
+    pembayaran: newPayment.pembayaran || '',
+    nominal: Number(newPayment.nominal || 0),
+    metode: newPayment.metode || '',
+    keterangan: newPayment.keterangan || '',
+    petugas: 'Pengurus'
+  }).catch(err => console.warn('Gagal kirim ke Sheets:', err));
+}
+            showToast('Pembayaran berhasil disimpan!');
+            resetPaymentForm();
+            renderAll();
+        });
+
+        // 3. RENDER REKAPITULASI PEMBAYARAN
+        document.getElementById('searchRekap').addEventListener('input', renderRekap);
+
+        function renderRekap() {
+            const q = document.getElementById('searchRekap').value.trim().toLowerCase();
+            const ym = appState.selectedMonth;
+            const filtered = appState.payments
+                .filter(p => p.tanggal.startsWith(ym))
+                .filter(p =>
+                    p.nama.toLowerCase().includes(q) ||
+                    p.kelas.toLowerCase().includes(q) ||
+                    p.pembayaran.toLowerCase().includes(q)
+                )
+                .reverse();
+
+            document.getElementById('rekapCountBadge').textContent = `${filtered.length} data`;
+            const tbody = document.getElementById('rekapTableBody');
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="10" class="px-5 py-8 text-center text-slate-400">Tidak ada data pembayaran untuk bulan ini.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(p => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="px-4 py-3 font-semibold text-slate-800 whitespace-nowrap">${p.nama}</td>
+                    <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${p.kelas}</td>
+                    <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${p.kobong}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">
+                        <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 text-islamic-primary">${p.pembayaran}</span>
+                    </td>
+                    <td class="px-4 py-3 font-bold text-slate-800 whitespace-nowrap">${formatRupiah(p.nominal)}</td>
+                    <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${formatTanggalIndo(p.tanggal)}</td>
+                    <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${p.waktu}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">
+                        <span class="px-2 py-0.5 rounded-md text-xs font-medium ${p.metode === 'Transfer' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'}">${p.metode}</span>
+                    </td>
+                    <td class="px-4 py-3 text-slate-500 text-xs">${p.keterangan || '-'}</td>
+                    <td class="px-4 py-3 text-center">
+                        <button onclick="deletePayment(${p.id})" class="text-red-500 hover:text-red-700 p-1.5 rounded-lg hover:bg-red-50 transition" title="Hapus">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function deletePayment(id) {
+            appState.payments = appState.payments.filter(p => p.id !== id);
+            saveState();
+            renderAll();
+            showToast('Data pembayaran dihapus.');
+        }
+
+        // 4 & 5. DATA MAKAN KOLEKTIF / LAUNDRY BULAN INI
+        function updateTarif(type) {
+            const val = Number(document.getElementById(type === 'makan' ? 'tarifMakanInput' : 'tarifLaundryInput').value);
+            if (val > 0) {
+                appState.tarif[type] = val;
+                saveState();
+                renderAll();
+                showToast(`Tarif ${type === 'makan' ? 'Makan Kolektif' : 'Laundry'} diperbarui.`);
+            }
+        }
+
+        function renderProgramTable(type) {
+            const isMakan = type === 'makan';
+            const kategori = isMakan ? 'Makan Kolektif' : 'Laundry';
+            const tarif = appState.tarif[type];
+            const ym = appState.selectedMonth;
+
+            document.getElementById(isMakan ? 'tarifMakanInput' : 'tarifLaundryInput').value = tarif;
+            const tbody = document.getElementById(isMakan ? 'makanTableBody' : 'laundryTableBody');
+
+            if (appState.santri.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="px-5 py-8 text-center text-slate-400">Belum ada data santri.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = appState.santri.map(s => {
+                const paid = appState.payments
+                    .filter(p => p.tanggal.startsWith(ym) && p.pembayaran === kategori &&
+                        ((p.santriId && p.santriId === s.id) || (p.nama === s.nama && p.kelas === s.kelas)))
+                    .reduce((acc, p) => acc + Number(p.nominal), 0);
+
+                let badge = `<span class="px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">Belum Bayar</span>`;
+                if (paid >= tarif) {
+                    badge = `<span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">Lunas</span>`;
+                } else if (paid > 0) {
+                    badge = `<span class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">Menyicil</span>`;
+                }
+
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="px-5 py-3 font-semibold text-slate-800">${s.nama}</td>
+                        <td class="px-4 py-3 text-slate-600">${s.kelas}</td>
+                        <td class="px-4 py-3 text-slate-600">${s.kobong}</td>
+                        <td class="px-4 py-3 font-medium text-slate-700">${formatRupiah(paid)} <span class="text-xs text-slate-400">/ ${formatRupiah(tarif)}</span></td>
+                        <td class="px-4 py-3">${badge}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // 6 & 7. TUNGGAKAN BULAN SEBELUMNYA
+        function renderTunggakan(type) {
+            const isMakan = type === 'makan';
+            const kategori = isMakan ? 'Makan Kolektif' : 'Laundry';
+            const tarif = appState.tarif[type];
+            const prevMonths = AVAILABLE_MONTHS.filter(m => m.value < appState.selectedMonth);
+            const tbody = document.getElementById(isMakan ? 'tunggakanMakanBody' : 'tunggakanLaundryBody');
+
+            const rows = [];
+            appState.santri.forEach(s => {
+                let totalTunggakan = 0;
+                const bulanNunggak = [];
+
+                prevMonths.forEach(m => {
+                    const paid = appState.payments
+                        .filter(p => p.tanggal.startsWith(m.value) && p.pembayaran === kategori &&
+                            ((p.santriId && p.santriId === s.id) || (p.nama === s.nama && p.kelas === s.kelas)))
+                        .reduce((acc, p) => acc + Number(p.nominal), 0);
+                    if (paid < tarif) {
+                        totalTunggakan += (tarif - paid);
+                        bulanNunggak.push(`${kategori} bulan ${m.label}`);
+                    }
+                });
+
+                if (totalTunggakan > 0) {
+                    rows.push(`
+                        <tr class="hover:bg-slate-50 transition">
+                            <td class="px-5 py-3 font-semibold text-slate-800">${s.nama}</td>
+                            <td class="px-4 py-3 text-slate-600">${s.kelas}</td>
+                            <td class="px-4 py-3 text-slate-600">${s.kobong}</td>
+                            <td class="px-4 py-3 font-bold text-red-600">${formatRupiah(totalTunggakan)}</td>
+                            <td class="px-4 py-3 text-xs text-slate-600 leading-relaxed">${bulanNunggak.join(', ')}</td>
+                        </tr>
+                    `);
+                }
+            });
+
+            if (rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="px-5 py-8 text-center text-emerald-600 font-medium">Alhamdulillah, tidak ada tunggakan ${kategori} pada bulan sebelumnya.</td></tr>`;
+            } else {
+                tbody.innerHTML = rows.join('');
+            }
+        }
+
+        // 8. DATA SANTRI (MANUAL & EXCEL)
+        document.getElementById('santriForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const nama = document.getElementById('santriNama').value.trim();
+            const kelas = document.getElementById('santriKelas').value.trim();
+            const kobong = document.getElementById('santriKobong').value.trim();
+
+            appState.santri.push({ id: Date.now(), nama, kelas, kobong });
+            saveState();
+            e.target.reset();
+            renderAll();
+            showToast('Data santri berhasil ditambahkan!');
+        });
+
+        document.getElementById('searchSantri').addEventListener('input', renderSantriTable);
+
+        function renderSantriTable() {
+            const q = document.getElementById('searchSantri').value.trim().toLowerCase();
+            const filtered = appState.santri.filter(s =>
+                s.nama.toLowerCase().includes(q) ||
+                s.kelas.toLowerCase().includes(q) ||
+                s.kobong.toLowerCase().includes(q)
+            );
+            document.getElementById('santriCountBadge').textContent = `${filtered.length} santri`;
+            const tbody = document.getElementById('santriTableBody');
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="px-5 py-8 text-center text-slate-400">Tidak ada data santri yang cocok.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((s, idx) => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="px-5 py-3 text-slate-500">${idx + 1}</td>
+                    <td class="px-4 py-3 font-semibold text-slate-800">${s.nama}</td>
+                    <td class="px-4 py-3 text-slate-600">${s.kelas}</td>
+                    <td class="px-4 py-3 text-slate-600">${s.kobong}</td>
+                    <td class="px-4 py-3 text-center">
+                        <button onclick="deleteSantri(${s.id})" class="text-red-500 hover:text-red-700 p-1.5 rounded-lg hover:bg-red-50 transition" title="Hapus">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function deleteSantri(id) {
+            appState.santri = appState.santri.filter(s => s.id !== id);
+            saveState();
+            renderAll();
+            showToast('Data santri dihapus.');
+        }
+
+        // Unduh Template Excel (.xlsx)
+        function downloadExcelTemplate() {
+            const sample = [
+                { 'Nama Santri': 'Contoh Nama Santri', 'Kelas': '1 Tsanawiyah', 'Kobong': 'Al-Ghazali' }
+            ];
+            const ws = XLSX.utils.json_to_sheet(sample);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Data Santri');
+            XLSX.writeFile(wb, 'template_data_santri.xlsx');
+            showToast('Template Excel berhasil diunduh.');
+        }
+
+        // Impor Excel (.xls / .xlsx)
+        document.getElementById('excelUploadInput').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+                try {
+                    const data = new Uint8Array(evt.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(sheet);
+
+                    let added = 0;
+                    rows.forEach((row, idx) => {
+                        const nama = row['Nama Santri'] || row['nama santri'] || row['Nama'] || row['nama'];
+                        const kelas = row['Kelas'] || row['kelas'] || '-';
+                        const kobong = row['Kobong'] || row['kobong'] || '-';
+                        if (nama) {
+                            appState.santri.push({
+                                id: Date.now() + idx,
+                                nama: String(nama).trim(),
+                                kelas: String(kelas).trim(),
+                                kobong: String(kobong).trim()
+                            });
+                            added++;
+                        }
+                    });
+
+                    saveState();
+                    renderAll();
+                    showToast(`${added} data santri berhasil diimpor dari Excel!`);
+                } catch (err) {
+                    console.error(err);
+                    showToast('Gagal membaca file Excel. Pastikan format sesuai template.', true);
+                }
+                e.target.value = '';
+            };
+            reader.readAsArrayBuffer(file);
+        });
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyEYvyYr3YcbtpVpJRr6erx_HQbpWj0tchp9IARjnr1iiykeB-IQv32zPj8yH6f1jWn/exec'; // diakhiri /exec
+const SYNC_TOKEN = ''; // opsional, jika Anda memakai validasi token di Apps Script
+
+const CloudSync = {
+  isEnabled() {
+    return typeof APPS_SCRIPT_URL === 'string' && APPS_SCRIPT_URL.startsWith('https://script.google.com/macros/s/');
+  },
+
+  async pullAll() {
+    if (!this.isEnabled()) return null;
+    const url = new URL(APPS_SCRIPT_URL);
+    url.searchParams.set('action', 'all');
+    if (SYNC_TOKEN) url.searchParams.set('token', SYNC_TOKEN);
+
+    const res = await fetch(url.toString(), { method: 'GET' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Gagal memuat data dari Sheets');
+    return json.data;
+  },
+
+  async push(payload) {
+    if (!this.isEnabled()) return { ok: false, skipped: true };
+
+    const body = SYNC_TOKEN ? { ...payload, token: SYNC_TOKEN } : payload;
+    // mode: 'no-cors' sering dipakai agar tidak terhambat redirect Apps Script saat kirim cepat,
+    // namun respons JSON tidak terbaca; gunakan 'cors' bila endpoint sudah dikonfigurasi rapi.
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  }
+};
+        // ============================================================
+        // INISIALISASI SAAT HALAMAN DIMUAT
+        // ============================================================
+        window.onload = function () {
+            initMonthSelector();
+            resetPaymentForm();
+            navigateTo('dashboard');
+(async () => {
+  try {
+    const remote = await CloudSync.pullAll();
+    if (!remote) return;
+    if (Array.isArray(remote.santri) && remote.santri.length) {
+      appState.santri = remote.santri.map((r, i) => ({
+        id: r.id || Date.now() + i,
+        nama: String(r['Nama Santri'] || r.nama || '').trim(),
+        kelas: String(r['Kelas'] || r.kelas || '-').trim(),
+        kobong: String(r['Kobong'] || r.kobong || '-').trim()
+      })).filter(x => x.nama);
+    }
+    if (Array.isArray(remote.pembayaran)) {
+      appState.pembayaran = remote.pembayaran;
+    }
+    if (Array.isArray(remote.tarif) && remote.tarif.length) {
+      remote.tarif.forEach(t => {
+        const jenis = String(t['Jenis'] || t.jenis || '').toLowerCase();
+        const nom = Number(t['Nominal'] || t.nominal || 0);
+        if (jenis.includes('makan')) appState.tarif.makan = nom;
+        if (jenis.includes('laundry')) appState.tarif.laundry = nom;
+      });
+    }
+    saveState();
+    renderAll();
+  } catch (err) {
+    console.warn('Sinkron awal gagal, pakai cache lokal:', err);
+  }
+})();
+        };
+    </script>
+</body>
+</html>
