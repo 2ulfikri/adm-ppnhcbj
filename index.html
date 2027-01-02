@@ -1242,16 +1242,49 @@ if (typeof CloudSync !== 'undefined') {
             document.getElementById(isMakan ? 'tarifMakanInput' : 'tarifLaundryInput').value = tarif;
             const tbody = document.getElementById(isMakan ? 'makanTableBody' : 'laundryTableBody');
 
-            if (appState.santri.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="px-5 py-8 text-center text-slate-400">Belum ada data santri.</td></tr>`;
-                return;
-            }
+            const q = (document.getElementById(isMakan ? 'makanSearchInput' : 'laundrySearchInput')?.value || '').trim().toLowerCase();
+    const metodeFilter = (document.getElementById(isMakan ? 'makanMetodeFilter' : 'laundryMetodeFilter')?.value || 'ALL').toUpperCase();
+    const sortBy = document.getElementById(isMakan ? 'makanSortSelect' : 'laundrySortSelect')?.value || 'nama_asc';
 
-            tbody.innerHTML = appState.santri.map(s => {
-                const paid = appState.payments
-                    .filter(p => p.tanggal.startsWith(ym) && p.pembayaran === kategori &&
-                        ((p.santriId && p.santriId === s.id) || (p.nama === s.nama && p.kelas === s.kelas)))
-                    .reduce((acc, p) => acc + Number(p.nominal), 0);
+    if (appState.santri.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-5 py-8 text-center text-slate-400">Belum ada data santri.</td></tr>`;
+        return;
+    }
+
+    const monthPayments = (appState.payments || []).filter(p =>
+        String(p.tanggal || '').startsWith(ym) && p.pembayaran === kategori
+    );
+
+    let rows = appState.santri.map(s => {
+        const matched = monthPayments.filter(p =>
+            (p.santriId && p.santriId === s.id) || (p.nama === s.nama && p.kelas === s.kelas)
+        );
+        const paid = matched.reduce((acc, p) => acc + Number(p.nominal || 0), 0);
+        const metodeList = [...new Set(matched.map(p => String(p.metode || '').toUpperCase()).filter(Boolean))];
+        const ketList = matched.map(p => String(p.keterangan || '').trim()).filter(Boolean);
+        return { s, paid, metodeList, ketList };
+    });
+
+    rows = rows.filter(({ s, paid, metodeList, ketList }) => {
+        const hay = [s.nama, s.kelas, s.kobong, String(paid), ...metodeList, ...ketList].join(' ').toLowerCase();
+        const matchQ = !q || hay.includes(q);
+        const matchMetode = metodeFilter === 'ALL' || metodeList.includes(metodeFilter);
+        return matchQ && matchMetode;
+    });
+
+    rows.sort((a, b) => {
+        if (sortBy === 'nama_desc') return b.s.nama.localeCompare(a.s.nama, 'id');
+        if (sortBy === 'nominal_desc') return b.paid - a.paid;
+        if (sortBy === 'nominal_asc') return a.paid - b.paid;
+        if (sortBy === 'ket_asc') return a.ketList.join(' ').localeCompare(b.ketList.join(' '), 'id');
+        return a.s.nama.localeCompare(b.s.nama, 'id');
+    });
+
+    if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-5 py-8 text-center text-slate-400">Tidak ada data yang cocok.</td></tr>`;
+        return;
+    }
+          tbody.innerHTML = rows.map(({ s, paid, metodeList, ketList }, idx) => {
 
                 let badge = `<span class="px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">Belum Bayar</span>`;
                 if (paid >= tarif) {
