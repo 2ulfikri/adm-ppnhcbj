@@ -578,6 +578,21 @@
                         <i class="fa-solid fa-circle-info text-amber-600 mt-0.5"></i>
                         <p>Daftar berikut menampilkan santri yang memiliki tunggakan <strong>Makan Kolektif</strong> pada bulan-bulan sebelum <span class="font-bold current-month-text">-</span>.</p>
                     </div>
+                    <form id="makanTunggakanForm" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 grid grid-cols-1 md:grid-cols-5 gap-3">
+    <select id="makanTunggakanSantri" required class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+        <option value="">Pilih Santri...</option>
+    </select>
+    <select id="makanTunggakanBulan" required class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+        <option value="">Bulan Tunggakan...</option>
+    </select>
+    <input id="makanTunggakanNominal" type="number" min="1" required placeholder="Nominal (Rp)"
+           class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+    <input id="makanTunggakanKet" type="text" placeholder="Keterangan (opsional)"
+           class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+    <button type="submit" class="px-4 py-2 rounded-xl bg-islamic-primary text-white text-sm font-semibold">
+        Simpan Tunggakan
+    </button>
+</form>
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="overflow-x-auto">
                             <table class="w-full text-sm text-left">
@@ -604,6 +619,21 @@
                         <i class="fa-solid fa-circle-info text-amber-600 mt-0.5"></i>
                         <p>Daftar berikut menampilkan santri yang memiliki tunggakan <strong>Laundry</strong> pada bulan-bulan sebelum <span class="font-bold current-month-text">-</span>.</p>
                     </div>
+                    <form id="laundryTunggakanForm" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 grid grid-cols-1 md:grid-cols-5 gap-3">
+    <select id="laundryTunggakanSantri" required class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+        <option value="">Pilih Santri...</option>
+    </select>
+    <select id="laundryTunggakanBulan" required class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+        <option value="">Bulan Tunggakan...</option>
+    </select>
+    <input id="laundryTunggakanNominal" type="number" min="1" required placeholder="Nominal (Rp)"
+           class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+    <input id="laundryTunggakanKet" type="text" placeholder="Keterangan (opsional)"
+           class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+    <button type="submit" class="px-4 py-2 rounded-xl bg-islamic-primary text-white text-sm font-semibold">
+        Simpan Tunggakan
+    </button>
+</form>
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="overflow-x-auto">
                             <table class="w-full text-sm text-left">
@@ -1346,6 +1376,7 @@ if (typeof CloudSync !== 'undefined') {
             const tbody = document.getElementById(isMakan ? 'tunggakanMakanBody' : 'tunggakanLaundryBody');
 
             const rows = [];
+            populateTunggakanFormOptions(type);
             appState.santri.forEach(s => {
                 let totalTunggakan = 0;
                 const bulanNunggak = [];
@@ -1359,6 +1390,16 @@ if (typeof CloudSync !== 'undefined') {
                         totalTunggakan += (tarif - paid);
                         bulanNunggak.push(`${kategori} bulan ${m.label}`);
                     }
+                    const manualRows = (appState.manualArrears || []).filter(m =>
+    m.type === type &&
+    ((m.santriId && String(m.santriId) === String(s.id)) || (m.nama === s.nama && m.kelas === s.kelas)) &&
+    (!appState.selectedMonth || m.bulan < appState.selectedMonth)
+);
+manualRows.forEach(m => {
+    totalTunggakan += Number(m.nominal || 0);
+    const labelBulan = (AVAILABLE_MONTHS || []).find(x => x.value === m.bulan)?.label || m.bulan;
+    bulanNunggak.push(`${m.kategori} ${labelBulan} (Manual${m.keterangan ? ': ' + m.keterangan : ''})`);
+});
                 });
 
                 if (totalTunggakan > 0) {
@@ -1380,7 +1421,58 @@ if (typeof CloudSync !== 'undefined') {
                 tbody.innerHTML = rows.join('');
             }
         }
+function populateTunggakanFormOptions(type) {
+    const isMakan = type === 'makan';
+    const prefix = isMakan ? 'makan' : 'laundry';
+    const santriSel = document.getElementById(`${prefix}TunggakanSantri`);
+    const bulanSel = document.getElementById(`${prefix}TunggakanBulan`);
+    if (!santriSel || !bulanSel) return;
 
+    const prevSantri = santriSel.value;
+    santriSel.innerHTML = `<option value="">Pilih Santri...</option>` +
+        (appState.santri || []).map(s => `<option value="${s.id}">${s.nama} (${s.kelas})</option>`).join('');
+    santriSel.value = prevSantri;
+
+    const prevMonths = (AVAILABLE_MONTHS || []).filter(m => m.value < appState.selectedMonth);
+    const prevBulan = bulanSel.value;
+    bulanSel.innerHTML = `<option value="">Bulan Tunggakan...</option>` +
+        prevMonths.map(m => `<option value="${m.value}">${m.label}</option>`).join('');
+    bulanSel.value = prevBulan;
+}
+
+['makan', 'laundry'].forEach(type => {
+    const form = document.getElementById(`${type}TunggakanForm`);
+    if (!form) return;
+    form.addEventListener('submit', e => {
+        e.preventDefault();
+        const kategori = type === 'makan' ? 'Makan Kolektif' : 'Laundry';
+        const santriId = document.getElementById(`${type}TunggakanSantri`).value;
+        const bulan = document.getElementById(`${type}TunggakanBulan`).value;
+        const nominal = Number(document.getElementById(`${type}TunggakanNominal`).value || 0);
+        const keterangan = document.getElementById(`${type}TunggakanKet`).value.trim();
+        const santri = (appState.santri || []).find(s => String(s.id) === String(santriId));
+        if (!santri || !bulan || nominal <= 0) return;
+
+        appState.manualArrears = appState.manualArrears || [];
+        appState.manualArrears.push({
+            id: Date.now(),
+            type,
+            kategori,
+            santriId: santri.id,
+            nama: santri.nama,
+            kelas: santri.kelas,
+            bulan,
+            nominal,
+            keterangan
+        });
+
+        saveState();
+        form.reset();
+        renderAll();
+        if (typeof showToast === 'function') showToast('Tunggakan manual tersimpan.');
+    });
+});
+        
         // 8. DATA SANTRI (MANUAL & EXCEL)
         document.getElementById('santriForm').addEventListener('submit', (e) => {
             e.preventDefault();
