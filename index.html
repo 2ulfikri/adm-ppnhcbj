@@ -1153,11 +1153,22 @@ if (typeof CloudSync !== 'undefined') {
         }
 
         function deletePayment(id) {
-            appState.payments = appState.payments.filter(p => p.id !== id);
-            saveState();
-            renderAll();
-            showToast('Data pembayaran dihapus.');
-        }
+  const target = (appState.payments || []).find(p => String(p.id) === String(id));
+  appState.payments = (appState.payments || []).filter(p => String(p.id) !== String(id));
+  saveState();
+  renderAll();
+  showToast('Data pembayaran dihapus.');
+
+  if (target && window.CloudSync && typeof CloudSync.push === 'function') {
+    CloudSync.push({
+      type: 'delete_pembayaran',
+      namaSantri: target.namaSantri || target.nama || target['Nama Santri'] || '',
+      pembayaran: target.pembayaran || target.jenis || target['Pembayaran'] || '',
+      nominal: Number(target.nominal || target['Nominal'] || 0),
+      tanggal: target.tanggal || target['Tanggal'] || ''
+    });
+  }
+}
 
         // 4 & 5. DATA MAKAN KOLEKTIF / LAUNDRY BULAN INI
         function updateTarif(type) {
