@@ -1413,9 +1413,20 @@ const CloudSync = {
         kobong: String(r['Kobong'] || r.kobong || '-').trim()
       })).filter(x => x.nama);
     }
-    if (Array.isArray(remote.pembayaran)) {
-      appState.pembayaran = remote.pembayaran;
-    }
+if (Array.isArray(remote.pembayaran)) {
+  appState.payments = remote.pembayaran.map((r, i) => ({
+    id: r.id || Date.now() + i,
+    nama: String(r['Nama Santri'] || r.namaSantri || r.nama || '').trim(),
+    kelas: String(r['Kelas'] || r.kelas || '-').trim(),
+    kobong: String(r['Kobong'] || r.kobong || '-').trim(),
+    tanggal: String(r['Tanggal'] || r.tanggal || '').trim(),
+    waktu: String(r['Waktu'] || r.waktu || '').trim(),
+    pembayaran: String(r['Pembayaran'] || r.pembayaran || '').trim(),
+    nominal: Number(r['Nominal'] || r.nominal || 0),
+    metode: String(r['Metode'] || r.metode || '').trim(),
+    keterangan: String(r['Keterangan'] || r.keterangan || '').trim()
+  })).filter(x => x.nama);
+}
     if (Array.isArray(remote.tarif) && remote.tarif.length) {
       remote.tarif.forEach(t => {
         const jenis = String(t['Jenis'] || t.jenis || '').toLowerCase();
