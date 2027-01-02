@@ -1397,7 +1397,18 @@ if (typeof CloudSync !== 'undefined') {
 
         document.getElementById('searchSantri').addEventListener('input', renderSantriTable);
 document.getElementById('santriSortSelect')?.addEventListener('change', renderSantriTable);
-
+[
+    ['makanSearchInput', 'input', 'makan'],
+    ['makanMetodeFilter', 'change', 'makan'],
+    ['makanSortSelect', 'change', 'makan'],
+    ['laundrySearchInput', 'input', 'laundry'],
+    ['laundryMetodeFilter', 'change', 'laundry'],
+    ['laundrySortSelect', 'change', 'laundry']
+].forEach(([id, evt, type]) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener(evt, () => renderProgramTable(type));
+});
+        
 function renderSantriTable() {
     const q = document.getElementById('searchSantri').value.trim().toLowerCase();
     const sortBy = document.getElementById('santriSortSelect')?.value || 'nama_asc';
