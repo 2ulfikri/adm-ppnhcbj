@@ -1152,21 +1152,63 @@ if (typeof CloudSync !== 'undefined') {
             `).join('');
         }
 
-        function deletePayment(id) {
+        async function deletePayment(id) {
   const target = (appState.payments || []).find(p => String(p.id) === String(id));
+  if (!target) return;
+
+  const DELETED_KEY = 'adm_deleted_payments_v1';
+  const normText = v => String(v || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const normDate = v => {
+    if (!v) return '';
+    const s = String(v).trim();
+    const iso = s.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (iso) return iso[1];
+    const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+    if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+    return s.slice(0, 10);
+  };
+  const parseNum = v => typeof v === 'number' ? v : Number(String(v || '').replace(/[^\d.-]/g, '') || 0);
+
+  const nama = target.namaSantri || target.nama || target['Nama Santri'] || '';
+  const bayar = target.pembayaran || target.jenis || target['Pembayaran'] || '';
+  const nominal = parseNum(target.nominal ?? target['Nominal']);
+  const tanggal = normDate(target.tanggal || target['Tanggal']);
+  const key = [normText(nama), normText(bayar), nominal, tanggal].join('|');
+
+  let tombstones = [];
+  try { tombstones = JSON.parse(localStorage.getItem(DELETED_KEY) || '[]'); } catch (_) {}
+  if (!Array.isArray(tombstones)) tombstones = [];
+  if (!tombstones.includes(key)) {
+    tombstones.push(key);
+    localStorage.setItem(DELETED_KEY, JSON.stringify(tombstones));
+  }
+
   appState.payments = (appState.payments || []).filter(p => String(p.id) !== String(id));
   saveState();
   renderAll();
-  showToast('Data pembayaran dihapus.');
+  showToast('Menghapus data dari server...');
 
-  if (target && window.CloudSync && typeof CloudSync.push === 'function') {
-    CloudSync.push({
-      type: 'delete_pembayaran',
-      namaSantri: target.namaSantri || target.nama || target['Nama Santri'] || '',
-      pembayaran: target.pembayaran || target.jenis || target['Pembayaran'] || '',
-      nominal: Number(target.nominal || target['Nominal'] || 0),
-      tanggal: target.tanggal || target['Tanggal'] || ''
-    });
+  if (window.CloudSync && typeof CloudSync.push === 'function') {
+    try {
+      const res = await CloudSync.push({
+        type: 'delete_pembayaran',
+        namaSantri: nama,
+        pembayaran: bayar,
+        nominal: nominal,
+        tanggal: tanggal
+      });
+      if (res && res.ok && Number(res.deletedCount) > 0) {
+        setTimeout(() => {
+          try {
+            const cur = JSON.parse(localStorage.getItem(DELETED_KEY) || '[]');
+            localStorage.setItem(DELETED_KEY, JSON.stringify(cur.filter(k => k !== key)));
+          } catch (_) {}
+        }, 4000);
+      }
+      showToast('Data pembayaran dihapus.');
+    } catch (_) {
+      showToast('Hapus lokal tersimpan; sinkronisasi server menyusul.');
+    }
   }
 }
 
@@ -1412,7 +1454,41 @@ const CloudSync = {
             initMonthSelector();
             resetPaymentForm();
             navigateTo('dashboard');
-(async () => {
+function filterDeletedPayments_(payments) {
+  if (!Array.isArray(payments)) return [];
+  const KEY = 'adm_deleted_payments_v1';
+  let deleted = [];
+  try {
+    deleted = JSON.parse(localStorage.getItem(KEY) || '[]');
+  } catch (_) {
+    deleted = [];
+  }
+  if (!Array.isArray(deleted) || !deleted.length) return payments;
+
+  const deletedSet = new Set(deleted);
+  const normText = v => String(v || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const normDate = v => {
+    if (!v) return '';
+    const s = String(v).trim();
+    const iso = s.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (iso) return iso[1];
+    const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+    if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+    return s.slice(0, 10);
+  };
+  const parseNum = v => typeof v === 'number' ? v : Number(String(v || '').replace(/[^\d.-]/g, '') || 0);
+
+  return payments.filter(item => {
+    const key = [
+      normText(item.namaSantri || item.nama || item['Nama Santri']),
+      normText(item.pembayaran || item.jenis || item['Pembayaran']),
+      parseNum(item.nominal ?? item['Nominal']),
+      normDate(item.tanggal || item['Tanggal'])
+    ].join('|');
+    return !deletedSet.has(key);
+  });
+}
+            (async () => {
   const toWibDateStr = (val) => {
   if (!val) return '';
   const s = String(val).trim();
@@ -1440,20 +1516,25 @@ const toTimeStr = (val) => {
         kobong: String(r['Kobong'] || r.kobong || '-').trim()
       })).filter(x => x.nama);
     }
-if (Array.isArray(remote.pembayaran)) {
-  appState.payments = remote.pembayaran.map((r, i) => ({
-    id: r.id || Date.now() + i,
-    nama: String(r['Nama Santri'] || r.namaSantri || r.nama || '').trim(),
-    kelas: String(r['Kelas'] || r.kelas || '-').trim(),
-    kobong: String(r['Kobong'] || r.kobong || '-').trim(),
-    tanggal: toWibDateStr(r['Tanggal'] || r.tanggal || ''),
-    waktu: toTimeStr(r['Waktu'] || r.waktu || ''),
-    pembayaran: String(r['Pembayaran'] || r.pembayaran || '').trim(),
-    nominal: Number(r['Nominal'] || r.nominal || 0),
-    metode: String(r['Metode'] || r.metode || '').trim(),
-    keterangan: String(r['Keterangan'] || r.keterangan || '').trim()
-  })).filter(x => x.nama);
-}
+
+  if (Array.isArray(remote.pembayaran)) {
+        const mappedPayments = remote.pembayaran.map((r, i) => ({
+            id: r.id || Date.now() + i,
+            nama: String(r['Nama Santri'] || r.namaSantri || r.nama || '').trim(),
+            kelas: String(r['Kelas'] || r.kelas || '-').trim(),
+            kobong: String(r['Kobong'] || r.kobong || '-').trim(),
+            tanggal: toWibDateStr(r['Tanggal'] || r.tanggal || ''),
+            waktu: toTimeStr(r['Waktu'] || r.waktu || ''),
+            pembayaran: String(r['Pembayaran'] || r.pembayaran || '').trim(),
+            nominal: Number(r['Nominal'] || r.nominal || 0),
+            metode: String(r['Metode'] || r.metode || '').trim(),
+            keterangan: String(r['Keterangan'] || r.keterangan || '').trim()
+        })).filter(x => x.nama);
+
+        appState.payments = typeof filterDeletedPayments_ === 'function'
+            ? filterDeletedPayments_(mappedPayments)
+            : mappedPayments;
+    }
     if (Array.isArray(remote.tarif) && remote.tarif.length) {
       remote.tarif.forEach(t => {
         const jenis = String(t['Jenis'] || t.jenis || '').toLowerCase();
