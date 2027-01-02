@@ -658,6 +658,12 @@
                                 <input type="text" id="searchSantri" placeholder="Cari nama, kelas, atau kobong..."
                                        class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-islamic-emerald outline-none">
                             </div>
+                            <select id="santriSortSelect" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+        <option value="nama_asc">Urutkan: Nama (A-Z)</option>
+        <option value="nama_desc">Urutkan: Nama (Z-A)</option>
+        <option value="kelas_asc">Urutkan: Kelas</option>
+        <option value="kobong_asc">Urutkan: Kobong</option>
+    </select>
                             <span id="santriCountBadge" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-islamic-soft text-islamic-dark">0 santri</span>
                         </div>
                         <div class="overflow-x-auto">
@@ -701,12 +707,16 @@
         ];
 
         const AVAILABLE_MONTHS = [
-            { value: '2027-01', label: 'Januari 2027' },
-            { value: '2026-12', label: 'Desember 2026' },
-            { value: '2026-11', label: 'November 2026' },
-            { value: '2026-10', label: 'Oktober 2026' }
-        ];
-
+    { value: '2027-06', label: 'Juni 2027' },
+    { value: '2027-05', label: 'Mei 2027' },
+    { value: '2027-04', label: 'April 2027' },
+    { value: '2027-03', label: 'Maret 2027' },
+    { value: '2027-02', label: 'Februari 2027' },
+    { value: '2027-01', label: 'Januari 2027' },
+    { value: '2026-12', label: 'Desember 2026' },
+    { value: '2026-11', label: 'November 2026' },
+    { value: '2026-10', label: 'Oktober 2026' }
+];
         const STORAGE_KEY = 'admin_santri_putra_v1';
 
         const defaultState = {
@@ -1321,16 +1331,27 @@ if (typeof CloudSync !== 'undefined') {
         });
 
         document.getElementById('searchSantri').addEventListener('input', renderSantriTable);
+document.getElementById('santriSortSelect')?.addEventListener('change', renderSantriTable);
 
-        function renderSantriTable() {
-            const q = document.getElementById('searchSantri').value.trim().toLowerCase();
-            const filtered = appState.santri.filter(s =>
-                s.nama.toLowerCase().includes(q) ||
-                s.kelas.toLowerCase().includes(q) ||
-                s.kobong.toLowerCase().includes(q)
-            );
-            document.getElementById('santriCountBadge').textContent = `${filtered.length} santri`;
-            const tbody = document.getElementById('santriTableBody');
+function renderSantriTable() {
+    const q = document.getElementById('searchSantri').value.trim().toLowerCase();
+    const sortBy = document.getElementById('santriSortSelect')?.value || 'nama_asc';
+
+    const filtered = appState.santri.filter(s =>
+        s.nama.toLowerCase().includes(q) ||
+        s.kelas.toLowerCase().includes(q) ||
+        s.kobong.toLowerCase().includes(q)
+    );
+
+    filtered.sort((a, b) => {
+        if (sortBy === 'nama_desc') return b.nama.localeCompare(a.nama, 'id');
+        if (sortBy === 'kelas_asc') return a.kelas.localeCompare(b.kelas, 'id') || a.nama.localeCompare(b.nama, 'id');
+        if (sortBy === 'kobong_asc') return a.kobong.localeCompare(b.kobong, 'id') || a.nama.localeCompare(b.nama, 'id');
+        return a.nama.localeCompare(b.nama, 'id');
+    });
+
+    document.getElementById('santriCountBadge').textContent = `${filtered.length} santri`;
+    const tbody = document.getElementById('santriTableBody');
 
             if (filtered.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="5" class="px-5 py-8 text-center text-slate-400">Tidak ada data santri yang cocok.</td></tr>`;
